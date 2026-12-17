@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Song Recommendation System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css?v=22" />
+</head>
+<body>
+  <!-- Real-Time 3D Perspective Grid & Cat Background -->
+  <canvas id="gridCanvas3D" class="grid-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar cyber-panel">
+      <div class="brand">
+        <div class="wire-cube" aria-hidden="true">
+          <span class="cube-face cube-front"></span>
+          <span class="cube-face cube-back"></span>
+          <span class="cube-face cube-top"></span>
+          <span class="cube-face cube-bottom"></span>
+          <span class="cube-face cube-left"></span>
+          <span class="cube-face cube-right"></span>
+        </div>
+        <h1 class="brand-title">SONG RECOMMENDATION <span class="cyan-glow">SYSTEM</span></h1>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: PLAYLIST ANALYZER & SONG RECOMMENDATIONS (INITIAL PAGE)       -->
+    <!-- ===================================================================== -->
+    <div id="recommendPage" class="page-section">
+      <!-- Input Console -->
+      <section class="console-panel cyber-panel">
+        <div class="console-header">
+          <h2 class="section-heading">PLAYLIST TASTE ANALYZER</h2>
+          <div class="spectrum-bars" aria-hidden="true">
+            <span class="bar bar-green"></span>
+            <span class="bar bar-amber"></span>
+            <span class="bar bar-cyan"></span>
+            <span class="bar bar-red"></span>
+          </div>
+        </div>
+
+        <form id="analyzeForm" class="analyze-form">
+          <div class="input-row">
+            <label for="playlistUrl" class="sr-only">Public Spotify Playlist URL</label>
+            <div class="input-frame">
+              <span class="input-prefix">SPOTIFY://</span>
+              <input
+                type="text"
+                id="playlistUrl"
+                name="playlistUrl"
+                value="https://open.spotify.com/playlist/5ofRQahanNNLIfrXqmbiCD?si=1bbacf5768cc4460"
+                placeholder="Paste public Spotify playlist link..."
+                autocomplete="off"
+                required
+              />
+              <button type="button" id="clearInputBtn" class="icon-btn" title="Clear URL" aria-label="Clear URL">
+                &times;
+              </button>
+            </div>
+
+            <button type="submit" id="analyzeBtn" class="btn-neon-cyan">
+              <span class="btn-label" id="analyzeBtnLabel">RECOMMEND SONGS</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+      </section>
+
+      <!-- Loading State -->
+      <section id="loadingPanel" class="loading-panel cyber-panel hidden" aria-live="polite">
+        <div class="loader-cube" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div>
+          <div class="loading-title">SCANNING PLAYLIST MATRIX</div>
+          <div class="loading-sub">Computing taste vector and matching recommendations...</div>
+        </div>
+      </section>
+
+      <!-- Results Workspace -->
+      <main id="resultsWorkspace" class="results-workspace hidden">
+        <!-- Clean Active Playlist Banner -->
+        <article class="cyber-panel playlist-card">
+          <div class="playlist-cover-wrap">
+            <img id="playlistCover" class="playlist-cover hidden" alt="Playlist cover" />
+            <div id="playlistGridIcon" class="grid-disc">
+              <div class="grid-disc-inner"></div>
+            </div>
+          </div>
+
+          <div class="playlist-meta">
+            <div class="card-sub">ACTIVE PLAYLIST</div>
+            <h2 id="playlistTitle" class="playlist-name">—</h2>
+          </div>
+        </article>
+
+        <!-- Recommendations Console -->
+        <section class="cyber-panel recs-panel">
+          <div class="recs-toolbar">
+            <div class="recs-heading-group">
+              <h2 class="section-heading" id="recsHeading">TOP RECOMMENDED TRACKS</h2>
+              <span class="range-pill" id="rangePill">SHOWING 1–10 OF 0</span>
+            </div>
+
+            <div class="toolbar-actions">
+              <div class="search-box">
+                <input
+                  type="search"
+                  id="searchInput"
+                  placeholder="Search song or artist..."
+                  aria-label="Filter recommendations"
+                />
+              </div>
+
+              <div class="view-toggle">
+                <button type="button" class="view-btn active" id="cardViewBtn" title="Cards View">CARDS</button>
+                <button type="button" class="view-btn" id="tableViewBtn" title="Table View">TABLE</button>
+              </div>
+
+              <button type="button" class="btn-wire" id="exportCsvBtn" title="Export recommendations as CSV">
+                EXPORT CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Card Grid -->
+          <div id="trackGrid" class="track-grid"></div>
+
+          <!-- Table View -->
+          <div id="trackTableWrap" class="table-wrap hidden">
+            <table class="cyber-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>SONG</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="trackTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="pagination-bar">
+            <button type="button" id="prevBatchBtn" class="btn-wire">
+              &larr; PREVIOUS 10
+            </button>
+            <div class="page-dots" id="pageIndicator">BATCH 1 / 1</div>
+            <button type="button" id="refreshBatchBtn" class="btn-neon-cyan btn-compact">
+              REFRESH / NEXT 10 &rarr;
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Piano Tiles Game Button -->
+      <section class="cyber-panel bottom-game-cta">
+        <div>
+          <h3 class="card-title">READY TO TEST YOUR PLAYLIST KNOWLEDGE?</h3>
+          <p class="avatar-sub">Customize your cat avatar and play Piano Tiles with the songs from your playlist.</p>
+        </div>
+        <button type="button" id="goToPianoBtn" class="btn-piano-cta btn-piano-lg">
+          PLAY PIANO TILES GAME &rarr;
+        </button>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CAT AVATAR CUSTOMIZATION (SHOWN AFTER PRESSING PIANO TILES BUTTON)    -->
+    <!-- ===================================================================== -->
+    <section id="avatarPage" class="cyber-panel avatar-page hidden">
+      <div class="avatar-layout">
+        <!-- Live Cat Photo / Preview -->
+        <div class="avatar-stage">
+          <div class="avatar-frame">
+            <canvas id="catPreviewCanvas" width="300" height="300"></canvas>
+          </div>
+          <div class="avatar-nameplate" id="avatarNamePreview">MOCHI</div>
+        </div>
+
+        <!-- Customization Controls -->
+        <div class="avatar-controls">
+          <div>
+            <h2 class="section-heading">CUSTOMIZE YOUR CAT FOR PIANO TILES</h2>
+            <p class="avatar-sub">Name your cat and pick its coat, pattern, eyes, accessories, and prop before playing.</p>
+          </div>
+
+          <div class="control-group">
+            <label for="catNameInput" class="control-label">CAT NAME</label>
+            <div class="input-frame">
+              <input
+                type="text"
+                id="catNameInput"
+                maxlength="20"
+                value="Mochi"
+                placeholder="Enter your cat's name..."
+              />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">COAT COLOUR</span>
+            <div class="color-row" id="colorOptions">
+              <button type="button" class="color-swatch active" data-color="#e6ecf3" title="Cloud Cream" style="background:#e6ecf3;"></button>
+              <button type="button" class="color-swatch" data-color="#f2b279" title="Ginger Peach" style="background:#f2b279;"></button>
+              <button type="button" class="color-swatch" data-color="#6b7788" title="Charcoal Ash" style="background:#6b7788;"></button>
+              <button type="button" class="color-swatch" data-color="#c6b2e8" title="Lilac Mist" style="background:#c6b2e8;"></button>
+              <button type="button" class="color-swatch" data-color="#9be0c5" title="Mint Sage" style="background:#9be0c5;"></button>
+              <button type="button" class="color-swatch" data-color="#324156" title="Midnight Slate" style="background:#324156;"></button>
+              <button type="button" class="color-swatch" data-color="#f6d57a" title="Buttercup Gold" style="background:#f6d57a;"></button>
+              <button type="button" class="color-swatch" data-color="#f2a7be" title="Blush Rose" style="background:#f2a7be;"></button>
+              <button type="button" class="color-swatch" data-color="#8ec8f5" title="Sky Frost" style="background:#8ec8f5;"></button>
+              <button type="button" class="color-swatch" data-color="#966b52" title="Cocoa Mocha" style="background:#966b52;"></button>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="patternSelect" class="control-label">FUR PATTERN</label>
+              <select id="patternSelect" class="cyber-select">
+                <option value="solid">Solid</option>
+                <option value="tabby">Tabby</option>
+                <option value="tuxedo">Tuxedo</option>
+                <option value="calico">Calico</option>
+                <option value="siamese">Siamese</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="eyesSelect" class="control-label">EYE EXPRESSION</label>
+              <select id="eyesSelect" class="cyber-select">
+                <option value="sparkle">Sparkle</option>
+                <option value="sleepy">Sleepy</option>
+                <option value="wink">Wink</option>
+                <option value="heart">Heart Eyes</option>
+                <option value="fierce">Determined</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="hatSelect" class="control-label">HAT</label>
+              <select id="hatSelect" class="cyber-select">
+                <option value="none">None</option>
+                <option value="crown">Crown</option>
+                <option value="cap">Cap</option>
+                <option value="wizard">Wizard</option>
+                <option value="beanie">Beanie</option>
+                <option value="headphones">Headphones</option>
+                <option value="tophat">Top Hat</option>
+                <option value="beret">Beret</option>
+                <option value="halo">Halo</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="glassesSelect" class="control-label">SUNGLASSES</label>
+              <select id="glassesSelect" class="cyber-select">
+                <option value="none">None</option>
+                <option value="shades">Cool Shades</option>
+                <option value="stars">Star Glasses</option>
+                <option value="round">Round Specs</option>
+                <option value="visor">Cyber Visor</option>
+                <option value="hearts">Heart Shades</option>
+                <option value="monocle">Monocle</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="collarSelect" class="control-label">NECK ACCESSORY</label>
+              <select id="collarSelect" class="cyber-select">
+                <option value="bell">Bell Collar</option>
+                <option value="bowtie">Bowtie</option>
+                <option value="scarf">Scarf</option>
+                <option value="bandana">Bandana</option>
+                <option value="chain">Gold Chain</option>
+                <option value="lei">Flower Lei</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="propSelect" class="control-label">HAND PROP</label>
+              <select id="propSelect" class="cyber-select">
+                <option value="none">None</option>
+                <option value="mic">Mic</option>
+                <option value="guitar">Guitar</option>
+                <option value="wand">Star Wand</option>
+                <option value="boba">Boba Cup</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="avatar-actions">
+            <button type="button" id="backFromAvatarBtn" class="btn-wire">&larr; BACK</button>
+            <button type="button" id="resetCatBtn" class="btn-wire">RESET</button>
+            <button type="button" id="randomizeCatBtn" class="btn-wire">RANDOMIZE LOOK</button>
+            <button type="button" id="enterAppBtn" class="btn-neon-cyan">
+              START PIANO TILES &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: CAT PIANO TILES GAME (PLAYLIST SONG MASTERY)                  -->
+    <!-- ===================================================================== -->
+    <section id="pianoPage" class="page-section hidden">
+      <div class="piano-subnav">
+        <button type="button" id="backToRecsFromPiano" class="btn-wire">&larr; BACK TO RECOMMENDATIONS</button>
+        <button type="button" id="editCatFromPiano" class="btn-wire">CUSTOMIZE CAT AVATAR</button>
+      </div>
+
+      <div id="pianoEmptyState" class="cyber-panel piano-empty">
+        <h2 class="section-heading">LOAD A PLAYLIST FIRST TO PLAY PIANO TILES</h2>
+        <p class="avatar-sub">
+          Analyze your Spotify playlist on the Recommendations page so we can load every song from your playlist into Piano Tiles!
+        </p>
+        <button type="button" id="backToRecsFromEmpty" class="btn-neon-cyan">
+          &larr; GO TO RECOMMENDATIONS
+        </button>
+      </div>
+
+      <div id="pianoWorkspace" class="piano-layout hidden">
+        <!-- Left: Playlist Song Selector -->
+        <aside class="cyber-panel piano-songs-panel">
+          <div class="card-header">
+            <h2 class="section-heading">PLAYLIST SONGS</h2>
+            <span class="card-sub" id="pianoPlaylistCount">0 SONGS</span>
+          </div>
+
+          <div class="search-box piano-search">
+            <input
+              type="search"
+              id="pianoSearchInput"
+              placeholder="Choose a song from playlist..."
+              aria-label="Search playlist songs"
+            />
+          </div>
+
+          <div id="pianoSongList" class="piano-song-list"></div>
+        </aside>
+
+        <!-- Right: Cat Piano Tiles Arena -->
+        <section class="cyber-panel piano-arena-panel">
+          <div class="piano-top-bar">
+            <div class="piano-active-song">
+              <div id="pianoSongThumbWrap" class="piano-thumb-wrap"></div>
+              <div class="piano-song-text">
+                <div class="card-sub">SELECTED PLAYLIST SONG</div>
+                <h3 id="pianoSongTitle" class="piano-song-title">Select a song to play</h3>
+                <p id="pianoSongArtist" class="piano-song-artist">—</p>
+                <span id="pianoAudioModeBadge" class="piano-audio-badge">SOLO PIANO MODE</span>
+              </div>
+            </div>
+
+            <div class="piano-stats-row">
+              <div class="stat-box">
+                <span class="stat-label">SCORE</span>
+                <span class="stat-val" id="pianoScore">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">COMBO</span>
+                <span class="stat-val cyan-glow" id="pianoCombo">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">SONG MASTERY</span>
+                <span class="stat-val green-text" id="pianoAccuracy">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="piano-stage-wrap">
+            <canvas id="pianoCanvas" width="480" height="520"></canvas>
+
+            <!-- Start / Result Overlay -->
+            <div id="pianoOverlay" class="piano-overlay">
+              <div class="piano-overlay-card">
+                <div id="pianoOverlayBadge" class="overlay-badge">READY TO PLAY</div>
+                <h3 id="pianoOverlayTitle" class="overlay-title">HOW WELL DO YOU KNOW THIS SONG?</h3>
+                <p id="pianoOverlayDesc" class="overlay-desc">
+                  Tap the falling tiles using keys <strong>1 · 2 · 3 · 4</strong> or click/tap the 4 lanes. Your cat leaps across the lanes with the music!
+                </p>
+
+                <div id="pianoResultMetrics" class="result-metrics hidden">
+                  <div class="metric-pill"><span>KNOWLEDGE</span><strong id="resMastery">0%</strong></div>
+                  <div class="metric-pill"><span>RANK</span><strong id="resRank">A</strong></div>
+                  <div class="metric-pill"><span>MAX COMBO</span><strong id="resCombo">0</strong></div>
+                </div>
+
+                <button type="button" id="startPianoBtn" class="btn-neon-cyan">
+                  START PIANO TILES
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="piano-footer">
+            <div class="lane-hints">
+              <span>KEYS:</span>
+              <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd>
+              <span>OR CLICK / TAP LANES</span>
+            </div>
+            <button type="button" id="stopPianoBtn" class="btn-wire hidden">STOP GAME</button>
+          </div>
+
+          <div id="pianoSongDock" class="piano-song-dock hidden" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky In-Site Song Player -->
+  <aside id="inSitePlayer" class="in-site-player cyber-panel hidden" aria-live="polite">
+    <div class="player-bar-inner">
+      <div class="player-now-playing">
+        <div id="playerThumbWrap" class="player-thumb-wrap"></div>
+        <div class="player-meta">
+          <div class="player-kicker" id="playerKicker">PLAYING FULL SONG</div>
+          <div id="playerTitle" class="player-title">—</div>
+          <div id="playerArtist" class="player-artist">—</div>
+        </div>
+      </div>
+
+      <div class="player-media-wrap">
+        <iframe
+          id="playerYoutubeEmbed"
+          class="player-youtube-embed hidden"
+          title="Full Song In-Site Player"
+          height="80"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+        <iframe
+          id="playerSpotifyEmbed"
+          class="player-spotify-embed hidden"
+          title="Spotify In-Site Track Player"
+          height="80"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"
+        ></iframe>
+        <audio id="playerAudioEl" class="player-audio hidden" controls></audio>
+        <div id="playerFallbackMsg" class="player-fallback hidden">
+          Preview unavailable in embed — open directly on Spotify.
+        </div>
+      </div>
+
+      <button type="button" id="closePlayerBtn" class="icon-btn player-close-btn" title="Close Player" aria-label="Close Player">
+        &times;
+      </button>
+    </div>
+  </aside>
+
+  <script src="/static/app.js?v=22"></script>
+</body>
+</html>

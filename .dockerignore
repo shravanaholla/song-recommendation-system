@@ -1,0 +1,12 @@
+.env
+.cache
+.git
+data
+__pycache__
+*.pyc
+hybrid_catalog.pkl
+hybrid_model.pkl
+recommender_model.pkl
+song_catalog.pkl
+db.py
+app.py
